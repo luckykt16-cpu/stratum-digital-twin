@@ -1,5 +1,5 @@
 from typing import Literal
-from . import identity
+from . import identity, monitoring
 import secrets, os, hmac, base64, json, re
 from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Header, Depends, Request
@@ -12,19 +12,9 @@ from . import engine, store, intelligence, analyst, accounts, currencies, worksp
 app=FastAPI(title='STRATUM AI',version='6.0.0')
 STATIC=Path(__file__).parent/'static'
 app.mount('/assets',StaticFiles(directory=STATIC),name='assets')
-@app.middleware('http')
-async def secure(request:Request,call_next):
-    if request.method not in ('GET','HEAD','OPTIONS'):
-        if int(request.headers.get('content-length','0') or '0')>7_000_000:return JSONResponse({'detail':'Request too large'},413)
-        origin=request.headers.get('origin')
-        if origin and origin.rstrip('/') != (os.getenv('STRATUM_PUBLIC_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or str(request.base_url)).rstrip('/'):return JSONResponse({'detail':'Cross-origin write blocked'},403)
-    response=await call_next(request)
-    response.headers['X-Content-Type-Options']='nosniff'
-    response.headers['X-Frame-Options']='DENY'
-    response.headers['Referrer-Policy']='no-referrer'
-    response.headers['Content-Security-Policy']=("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com https://*.githubusercontent.com https://*.xethub.hf.co; object-src 'none'; frame-ancestors 'none'" if request.url.path=='/assets/webllm-worker.js' else "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'")
-    response.headers['Cache-Control']='no-store'
-    return response
+
+monitoring.install(app)
+
 async def auth(request:Request,authorization:str|None=Header(None)):
     # Hosted pilot: separate workspace access keys provisioned by the operator.
     if os.getenv('RENDER') and not os.getenv('STRATUM_DATABASE_URL'):raise HTTPException(503,'Persistent database required for hosting')
