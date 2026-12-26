@@ -1,0 +1,58 @@
+name: STRATUM AI CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: stratum_test
+          POSTGRES_USER: stratum
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stratum -d stratum_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      TEST_REDIS_URL: redis://localhost:6379
+      STRATUM_TEST_POSTGRES_URL: postgresql://stratum:local_ci_only@localhost:5432/stratum_test
+
+    defaults:
+      run:
+        working-directory: stratum-ai/backend
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: pip install -r requirements-hosted.txt
+
+      - name: Run backend tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Run frontend tests
+        run: node --test tests/*.test.mjs
