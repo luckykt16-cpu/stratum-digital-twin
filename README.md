@@ -1,285 +1,135 @@
+![STRATUM AI V6 — Business Digital Twin. Emerald towers rise as a line traces the skyline.](./emerald-skyline.gif)
+
 <div align="center">
 
-# STRATUM AI
+[**Quick start**](#quick-start) · [**Explore the 3D skyline**](./skyline.stl) · [**Architecture**](#architecture) · [**Technical guide**](./stratum-ai/README.md)
 
-### AI-Powered Business Digital Twin
-
-**Understand the past. Simulate the future. Make smarter business decisions.**
-
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
-
-![Version](https://img.shields.io/badge/Version-V6-10B981)
-![Status](https://img.shields.io/badge/Status-Active%20Development-blue)
-![Tests](https://img.shields.io/badge/Local%20Tests-87%20Passed-success)
-
-[Documentation](./stratum-ai/README.md) ·
-[Architecture](#system-architecture) ·
-[Getting Started](#getting-started) ·
-[Deployment](./stratum-ai/docs/DEPLOYMENT.md)
+![Python](https://img.shields.io/badge/Python-3.12-163b34?style=flat-square&logo=python&logoColor=84efcb)
+![FastAPI](https://img.shields.io/badge/FastAPI-0b5546?style=flat-square&logo=fastapi&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-163b34?style=flat-square&logo=scikitlearn&logoColor=84efcb)
+![Redis](https://img.shields.io/badge/Redis-0b5546?style=flat-square&logo=redis&logoColor=white)
+![WebLLM](https://img.shields.io/badge/WebLLM-WebGPU-163b34?style=flat-square)
 
 </div>
 
----
+# STRATUM AI V6
 
-## Overview
+**Why did profit fall when sales went up?** STRATUM builds a digital twin of a business from its sales and expense records. Trace a change in profit back to individual transactions, then test a decision without changing the original records.
 
-STRATUM AI is a Business Digital Twin platform that transforms
-historical business records into an interactive environment for
-financial analysis, predictive modeling and decision simulation.
+![Three V6 canvas illustrations showing the sign-in skyline, welcome ring and Business Pulse towers for revenue, costs and profit](./stratum-views.png)
 
-Business owners can explore financial performance, identify
-unusual patterns, forecast demand and evaluate potential decisions
-before implementing them in the real world.
+<sub>Rendered with the V6 interface code using illustrative proportions. New workspaces start empty. [Rotate the 49-tower sign-in model in GitHub’s 3D viewer →](./skyline.stl)</sub>
 
-## The Problem
+## Follow the money
 
-Businesses frequently struggle to answer questions such as:
+Imagine a café owner who sold more drinks this month but earned less. Here’s how they could investigate.
 
-- Why did profitability decline this month?
-- What happens if operating costs increase by 15%?
-- How might sales quantities change next quarter?
-- Which products contribute most to profitability?
-- How would a pricing change affect business performance?
+| Question | Where to look |
+| --- | --- |
+| What changed? | Filter **Business Pulse** by date and compare revenue, costs and profit across recorded months. |
+| Where did the money go? | Follow the **profit bridge** from revenue through direct costs and operating expenses to profit. |
+| Which products contributed? | Select a metric to inspect its trend, product contributions and source rows where available. |
+| What if costs fell by 5%? | Adjust **What if?** to compare baseline and simulated profit at fixed revenue. Reset to clear the assumption. |
 
-STRATUM AI brings these analytical capabilities into a unified workspace.
+## How the intelligence works
 
----
+**Forecast sales volume.** A Ridge regression model uses past monthly unit sales to predict future quantities. Rolling backtests compare its mean absolute error with a baseline that repeats the last observation. The forecast uses the baseline when it performs better.
 
-## Core Features
+**Investigate unusual months.** Anomaly checks flag movements worth reviewing. Inspect the records before attributing a change to a particular cause.
 
-| Feature | Capability |
-|---|---|
-| Business Digital Twin | Interactive representation of business performance |
-| Business Pulse | Revenue, cost and profitability analytics |
-| Predictive Analytics | Machine learning-based demand forecasting |
-| What-If Simulation | Evaluate alternative business decisions |
-| Anomaly Detection | Identify unusual financial patterns |
-| AI Business Analyst | Natural-language business analysis |
-| Knowledge Intelligence | Contextual document retrieval |
-| Profit Bridge | Visualize how expenses affect profitability |
-| Multi-Currency Support | Currency-aware financial calculations |
-| Data Integration | CSV and Excel ingestion |
-| Authentication | Email verification and password recovery |
-| Workspace Isolation | Independent user accounts and business records |
+**Ask about your documents.** TF-IDF and cosine similarity retrieve relevant passages. Optional [WebLLM](./stratum-ai/docs/BROWSER_AI.md) runs in a compatible browser using WebGPU. Ollama provides a separate local model option. The financial calculations run independently of generative AI.
 
----
-
-## System Architecture
+## Architecture
 
 ```mermaid
-flowchart TD
-    A[Business Owner] --> B[Interactive Dashboard]
-    B --> C[FastAPI Backend]
-
-    C --> D[Authentication]
-    C --> E[Business Analytics]
-    C --> F[AI Intelligence]
-    C --> G[Simulation Engine]
-
-    D --> H[Redis OTP Store]
-    D --> I[Email Delivery]
-
-    E --> J[(SQLite / PostgreSQL)]
-    G --> J
-
-    F --> K[Machine Learning]
-    F --> L[Document Retrieval]
-    F --> M[Ollama]
-
-    B --> N[WebLLM / WebGPU]
-
-    style B fill:#065f46,color:#ffffff
-    style C fill:#1e3a5f,color:#ffffff
-    style F fill:#5b21b6,color:#ffffff
-    style J fill:#164e63,color:#ffffff
+flowchart TB
+    UI["Browser · HTML, CSS and JavaScript"] --> API["FastAPI"]
+    UI -. Optional .-> W["WebLLM · WebGPU"]
+    API --> A["Accounts and sessions"]
+    API --> B["Imports and analytics"]
+    API --> C["Forecasts and document search"]
+    A --> R["Redis · verification codes"]
+    A --> E["Email · SMTP or Brevo"]
+    A --> DB[("SQLite or PostgreSQL")]
+    B --> DB
+    C -. Optional .-> L["Local Ollama"]
+    classDef accent fill:#0d463a,stroke:#49d7aa,color:#ffffff
+    class UI,API,DB accent
 ```
 
----
+<details>
+<summary><b>Security and account isolation</b></summary>
 
-## Artificial Intelligence
+- Email verification activates new accounts. Verified users sign in with their password.
+- Passwords use salted scrypt hashes. Sessions use revocable HTTP-only cookies.
+- Recovery codes expire after five minutes or five wrong guesses. A successful reset revokes existing sessions.
+- Local workspaces use separate SQLite files. Hosted PostgreSQL workspaces use separate schemas.
 
-### Predictive Analytics
+See the [sign-in guide](./stratum-ai/docs/SIGN_IN.md) for setup and delivery requirements.
 
-- Ridge Regression-based demand forecasting
-- Rolling historical backtesting
-- Mean Absolute Error evaluation
-- Baseline model comparison
-- Financial anomaly detection
+</details>
 
-### Generative AI
+## Quick start
 
-- Browser-based inference using WebLLM and WebGPU
-- Optional local LLM integration through Ollama
-- Natural-language business queries
-- Evidence-based analytical commentary
-
-### Knowledge Retrieval
-
-- TF-IDF vectorization
-- Cosine similarity search
-- Contextual document retrieval
-- Business document question answering
-
-### Decision Simulation
-
-- Pricing adjustments
-- Demand fluctuations
-- Operating expense changes
-- Cost optimization scenarios
-- Baseline and simulated profit comparison
-
----
-
-## Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | HTML5, CSS3, JavaScript |
-| Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL, SQLite |
-| Machine Learning | Scikit-learn, Ridge Regression |
-| Generative AI | WebLLM, WebGPU, Ollama |
-| NLP | TF-IDF, Cosine Similarity |
-| Authentication | Redis, Email OTP, Scrypt |
-| Email Delivery | Gmail SMTP, Brevo API |
-| Containerization | Docker, Docker Compose |
-| Testing | Python Unittest, Node.js Test Runner |
-| Deployment Configuration | Render, GitHub Actions |
-
----
-
-## Security
-
-- Password hashing using Scrypt
-- First-time email verification
-- Redis-backed one-time passwords
-- Time-limited verification codes
-- Authentication rate limiting
-- HTTP-only session cookies
-- Password recovery with session revocation
-- Account-level workspace isolation
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.12 recommended
-- Docker Desktop or Redis
-- Git
-- Configured email sender
-
-### Clone the repository
+Clone the project and enter the application folder.
 
 ```bash
 git clone https://github.com/luckykt16-cpu/stratum-digital-twin.git
 cd stratum-digital-twin/stratum-ai
 ```
 
-### Windows Setup
+<details open>
+<summary><b>Windows setup</b></summary>
 
-Run the authentication setup:
+1. Install Python 3.12 and start Docker Desktop, or provide a Redis server.
+2. Run `SETUP_LOGIN.bat` to configure verification email. For Gmail, use a dedicated app password. Keep credentials out of Git.
+3. Run `START_STRATUM.bat` and open the local address printed in the terminal.
+4. Create an account, verify your email and upload a CSV or Excel file. Confirm the currency and review the preview before importing.
 
-```bat
-SETUP_LOGIN.bat
-```
+</details>
 
-Start the application:
+<details>
+<summary><b>Manual setup on macOS or Linux</b></summary>
 
-```bat
-START_STRATUM.bat
-```
-
-### Manual Backend Setup
-
-Configure the required environment variables using the
-[authentication guide](./stratum-ai/docs/SIGN_IN.md).
+From the application folder, configure Redis, the OTP secret and your email sender using the [sign-in guide](./stratum-ai/docs/SIGN_IN.md). Export the settings in the same shell used to run the server.
 
 ```bash
 cd backend
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000 in your browser.
+Open [the local app](http://127.0.0.1:8000).
 
----
+</details>
 
-## Project Structure
+<details>
+<summary><b>Import format and currency</b></summary>
 
-```text
-stratum-digital-twin/
-├── README.md
-└── stratum-ai/
-    ├── backend/
-    │   ├── app/
-    │   │   ├── static/
-    │   │   ├── main.py
-    │   │   ├── accounts.py
-    │   │   ├── identity.py
-    │   │   ├── engine.py
-    │   │   ├── intelligence.py
-    │   │   └── store.py
-    │   ├── tests/
-    │   └── requirements.txt
-    ├── docs/
-    ├── scripts/
-    ├── docker-compose.yml
-    ├── render.yaml
-    ├── SETUP_LOGIN.bat
-    └── START_STRATUM.bat
+```csv
+date,product,quantity,revenue,cost,expense,currency
 ```
 
----
+Use dates in YYYY-MM-DD format and row totals for revenue, direct cost and operating expense. Keep each expense in one place to avoid double counting. Use one currency per workspace. V6 can identify supported currency codes and symbols and asks for clarification when needed. It does not convert exchange rates.
 
-## Development Roadmap
+</details>
 
-- [x] Business intelligence dashboard
-- [x] Multi-currency financial analytics
-- [x] Machine learning forecasting
-- [x] Generative AI integration
-- [x] Financial simulations
-- [x] Email OTP authentication
-- [x] Password recovery
-- [x] Automated local testing
-- [ ] Cloud deployment
-- [ ] Production monitoring
-- [ ] Automated database backups
-- [ ] Business root cause analysis
-- [ ] Live POS and Google Sheets integrations
-- [ ] Decision outcome tracking
+## Project status
+
+**Local MVP** · The V6 local test run passed 87 tests. One PostgreSQL integration test was skipped. Hosted email delivery and production deployment still need verification.
+
+| Area | Next milestone |
+| --- | --- |
+| Deployment | Verify PostgreSQL persistence, hosted email and sign-in after redeployment. |
+| Operations | Test backup restoration, monitoring and concurrent access. |
+| Product research | Explore profit change analysis, POS imports and tracking decision outcomes. |
+
+[Technical documentation](./stratum-ai/README.md) · [Authentication](./stratum-ai/docs/SIGN_IN.md) · [Browser AI](./stratum-ai/docs/BROWSER_AI.md) · [Deployment notes](./stratum-ai/docs/DEPLOYMENT.md)
 
 ---
 
-## Documentation
+Built by **[Krishna Teja Rachelli](https://github.com/luckykt16-cpu)**  
+Full-stack development · Applied AI · Cloud engineering
 
-- [Technical Documentation](./stratum-ai/README.md)
-- [Authentication Setup](./stratum-ai/docs/SIGN_IN.md)
-- [Deployment Guide](./stratum-ai/docs/DEPLOYMENT.md)
-- [System Architecture](./stratum-ai/docs/ARCHITECTURE.md)
-
----
-
-## Author
-
-**Krishna Teja Rachelli**
-
-Full Stack Development · Artificial Intelligence · Cloud & DevOps
-
-[GitHub](https://github.com/luckykt16-cpu)
-
----
-
-<div align="center">
-
-**STRATUM AI V6**
-
-Building intelligent tools for better business decisions.
-
-</div>
