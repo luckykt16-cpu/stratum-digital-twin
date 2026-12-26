@@ -2,6 +2,7 @@ services:
   - type: keyvalue
     name: stratum-v6-codes
     plan: free
+    region: singapore
     ipAllowList: []
     maxmemoryPolicy: noeviction
   - type: web
@@ -9,6 +10,7 @@ services:
     name: stratum-digital-twin
     runtime: python
     plan: free
+    region: singapore
     rootDir: stratum-ai/backend
     buildCommand: pip install -r requirements-hosted.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
