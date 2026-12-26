@@ -1,0 +1,7 @@
+date,product,quantity,revenue,cost,expense
+2026-01-01,Service A,10,1000,400,200
+2026-02-01,Service A,12,1200,480,200
+2026-03-01,Service A,14,1400,560,200
+2026-04-01,Service A,13,1300,520,200
+2026-05-01,Service A,16,1600,640,200
+2026-06-01,Service A,18,1800,720,200

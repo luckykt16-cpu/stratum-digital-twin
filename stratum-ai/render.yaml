@@ -1,0 +1,33 @@
+services:
+  - type: keyvalue
+    name: stratum-v6-codes
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+  - type: web
+    autoDeployTrigger: checksPass
+    name: stratum-digital-twin
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-hosted.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: STRATUM_DATABASE_URL
+        sync: false
+      - key: STRATUM_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: stratum-v6-codes
+          property: connectionString
+      - key: STRATUM_OTP_SECRET
+        generateValue: true
+      - key: STRATUM_SMTP_FROM
+        sync: false
+      - key: STRATUM_BREVO_API_KEY
+        sync: false
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"

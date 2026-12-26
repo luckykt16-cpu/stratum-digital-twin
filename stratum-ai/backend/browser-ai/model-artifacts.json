@@ -1,0 +1,26 @@
+{
+  "Qwen2.5-0.5B-Instruct-q4f32_1-MLC": {
+    "model": "https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f32_1-MLC/resolve/8e6ec5f417c7d0e1414703ef619b8a24686e3ab0/",
+    "model_lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/b8abdcc3cf23f1ad9ad72c865377d246961ffdc4/web-llm-models/v0_2_87/base/Qwen2-0.5B-Instruct-q4f32_1_cs1k-webgpu.wasm",
+    "integrity": {
+      "config": "sha256-asELWAWyLILxhn2b5hUw0DdV6HQcK3M18SD/ocFa6PE=",
+      "model_lib": "sha256-a6i4+Fvi6G98oWRU0Zm/yD5nLsAQ9PbiZSQMIlBfWCk=",
+      "tokenizer": {
+        "tokenizer.json": "sha256-wDghF+oynN8JcEETL21zWSS2l5JNb2/DlFcT6WzodTk="
+      },
+      "onFailure": "error"
+    }
+  },
+  "Qwen2.5-1.5B-Instruct-q4f32_1-MLC": {
+    "model": "https://huggingface.co/mlc-ai/Qwen2.5-1.5B-Instruct-q4f32_1-MLC/resolve/a822ee410075710c9673005eafa017b90136b85d/",
+    "model_lib": "https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/b8abdcc3cf23f1ad9ad72c865377d246961ffdc4/web-llm-models/v0_2_87/base/Qwen2-1.5B-Instruct-q4f32_1_cs1k-webgpu.wasm",
+    "integrity": {
+      "config": "sha256-AJeMU16DrFeX+j5uHRBpf5X0+NCje99j60OCBArbLPc=",
+      "model_lib": "sha256-jo5he7dldXq4ZVVwVGlnmIDpY22xDCGY0mqg89HujpA=",
+      "tokenizer": {
+        "tokenizer.json": "sha256-wDghF+oynN8JcEETL21zWSS2l5JNb2/DlFcT6WzodTk="
+      },
+      "onFailure": "error"
+    }
+  }
+}

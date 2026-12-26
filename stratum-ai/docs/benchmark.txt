@@ -1,0 +1,3 @@
+summary 36 rows: median=0.045 ms, p95=0.077 ms (100 local function calls; synthetic data, no network/UI)
+forecast 12 months: median=0.142 ms, p95=0.382 ms (100 local function calls; synthetic data, no network/UI)
+Monte Carlo 2000 trials: median=1.555 ms, p95=2.275 ms (100 local function calls; synthetic data, no network/UI)

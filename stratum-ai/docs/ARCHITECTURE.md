@@ -1,0 +1,9 @@
+# Architecture (Signature Fusion v2.0.0)
+Browser (HTML/CSS/JS, canvas charts) -> FastAPI -> SQLite WAL database. Optional local Ollama via HTTP. No Node build, Redis or external database server needed. Original Next.js/PostgreSQL/Redis scaffold retained in initial Git commit; removed from current release to reduce infrastructure and deliver a self-contained application today.
+
+Data upload -> schema validation -> atomic replacement -> numeric metrics -> three-month baseline -> forecast and scenario engines -> evidence-based risks/recommendations -> UI and JSON report. LLM is optional and receives only a computed deterministic answer; it never receives unrestricted SQL or action tools. API under /api/v1. Costs handled as integer cents. Single business/currency; SQLite provides persistence. Token auth optional, intended for localhost only. Future production migration: PostgreSQL, tenant isolation, robust auth, audit logs, rate limiting, asynchronous inference and secure cloud deployment.
+
+New read-only APIs: GET /api/v1/twin?as_of=YYYY-MM, POST /api/v1/compare (1–4 scenarios), POST /api/v1/council. The council takes deterministic evidence and optionally sends it to a locally configured Ollama endpoint for narrative synthesis. No independent agents or external action tools. No database schema change.
+
+## v3 intelligence layer
+`intelligence.py` separates fitted ML, chronological anomaly detection, natural-language extraction, candidate evaluation, and sparse retrieval from accounting and simulation. Local Ollama uses a fixed operator-configured endpoint and no action tools. All AI-generated scenario fields are bounded; review is required before execution. Strategies use common-seed deterministic simulations and do not save automatically. SQLite adds documents (id, title, content, created_at). Local documents are retained across data replacement; deletion is explicit. No cloud APIs or external vector store.

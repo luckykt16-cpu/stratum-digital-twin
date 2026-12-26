@@ -1,0 +1,2 @@
+STRATUM browser inference contains @mlc-ai/web-llm 0.2.89, @mlc-ai/web-runtime 0.28.0-dev2, @mlc-ai/web-tokenizers and @mlc-ai/web-xgrammar, distributed under Apache-2.0 according to their npm package metadata. See web-llm.txt for the Apache-2.0 license text and package-lock.json for exact dependency versions. WebLLM: https://github.com/mlc-ai/web-llm
+Model artifacts are downloaded from their upstream model repositories at runtime and are subject to their respective model licenses. No model weights are redistributed in this archive.

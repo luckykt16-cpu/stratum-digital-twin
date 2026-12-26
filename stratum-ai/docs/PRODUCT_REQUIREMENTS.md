@@ -1,0 +1,4 @@
+# Product requirements
+Single-business MVP for owners and analysts, independent of any cafe. Import CSV/XLSX transactions, validate and report rejected rows, calculate revenue/cost/profit, forecast revenue and demand, model a baseline business state, simulate pricing/staffing/marketing changes, compare outcome distributions, identify risks and query verified metrics through a local LLM. Export decision reports. Synthetic data first; no real customer data required.
+
+Acceptance: reproducible financial calculations; time-ordered forecast evaluation against naive baseline; seeded simulations with explicit assumptions and percentile ranges; recommendations traceable to data; no invented figures; authenticated access before public deployment. No autonomous financial actions. Multi-tenancy, live integrations and enterprise HA deferred. Target zero mandatory paid APIs; hardware and hosting costs excluded.

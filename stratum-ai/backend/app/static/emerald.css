@@ -1,0 +1,29 @@
+body:has(#overview:not([hidden])):has(#auth-screen[hidden]){--ink:#e7fff6;--muted:#a5c1b8;--edge:#d9ffef22;--hair:var(--edge);--surface2:#0c2924;--panel:var(--surface2);--accent:#70efc6;--tone:var(--accent);--soft:#ffffff0c;--bg:#061813;--button:#092720;--gradient:linear-gradient(110deg,#a5ffdc,#51ddb5);background:var(--bg);color:var(--ink)}
+body:has(#overview:not([hidden]) #onboarding:not([hidden])):has(#auth-screen[hidden]){--bg:#edf5ef;--surface2:#fbfffc;--ink:#102e25;--muted:#496b5f;--accent:#07634a;--edge:#12382922;--soft:#143c2a0a;--button:white;--gradient:linear-gradient(110deg,#12654e,#063b2f)}
+#overview :is(.mini-preview,#stage){border:1px solid #baffea20;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#144a3e,#071f1c 76%);color:#e4fff7;position:relative;transform:none}
+#overview .mini-preview .spread span{color:#a7cbbb}
+#overview .mini-preview{padding:26px;box-shadow:none}
+#overview .intro h1{font-size:clamp(45px,5.5cqw,88px);max-width:8.6em;font-weight:500}
+#recorded-overview .pulse-heading h1{background:linear-gradient(120deg,#f3fff9 12%,#75e4c0 87%);color:transparent;background-clip:text}
+#onboarding .intro{grid-template-columns:1.1fr .9fr}
+#onboarding .intro>div:first-child{grid-column:2;grid-row:1}
+#onboarding .intro h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.055em}
+#onboarding .mini-preview{grid-column:1;grid-row:1}
+#overview .tools :is(select,button){color:var(--ink);background:var(--surface2)}
+#overview .intro .entry-actions button{background:var(--gradient);color:var(--button)}
+body:has(#workspace-main:not([hidden]) #overview:not([hidden])){
+ --surface:var(--bg);--panel2:var(--surface2);--focus:var(--accent);color-scheme:dark;
+}
+body:has(#workspace-main:not([hidden]) #overview:not([hidden]) #onboarding:not([hidden])){
+ color-scheme:light;--good:#056144;--negative:#a63220;
+}
+#onboarding .mini-preview b{color:#ebfff8}
+#onboarding .mini-preview .spread{flex-wrap:wrap}
+#onboarding .intro{min-height:60svh}
+#recorded-overview #stage{background:radial-gradient(ellipse at 50% 50%,#144a3e,#071f1c 76%)}
+@container(max-width:900px){
+ #onboarding .intro{grid-template-columns:1fr;min-height:0}
+ #onboarding .intro>div:first-child{grid-column:1;grid-row:1}
+ #onboarding .mini-preview{grid-column:1;grid-row:2;padding:18px}
+ #onboarding .intro h1{font-size:clamp(40px,8cqw,64px)}
+}

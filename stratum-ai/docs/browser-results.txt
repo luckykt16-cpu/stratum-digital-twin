@@ -1,0 +1,7 @@
+D5 live preview — PASS (interactive desktop browser)
+Overview: rendered recorded metrics, chart and navigation.
+Digital twin: historical month changed from 2026-12 to 2026-01; recorded baseline and pricing inspector changed.
+Decision laboratory: Demand shock preset; simulation returned actual trial distribution, comparison and uncertainty metrics.
+Executive council: all five perspectives populated with scenario and recorded evidence.
+Theme: switched light/dark successfully.
+Standalone automated Chromium script not executed. Mobile layout not independently verified.

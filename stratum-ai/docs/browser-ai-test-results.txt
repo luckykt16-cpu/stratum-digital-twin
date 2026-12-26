@@ -1,0 +1,18 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> stratum-browser-inference@5.0.0 test:ai
+> node --test tests/browser-ai.test.mjs
+
+✔ selected models exist in the pinned WebLLM catalog (1.095609ms)
+✔ model tool output is strictly allowlisted (0.693882ms)
+✔ valid qualitative citation is accepted (0.791527ms)
+✔ unknown citations, duplicate references and raw numerical claims are rejected (0.436619ms)
+✔ document content is bounded before inference (0.206087ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 144.714374
