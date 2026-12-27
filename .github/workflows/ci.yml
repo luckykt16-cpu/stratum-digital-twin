@@ -7,7 +7,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       redis:
@@ -47,6 +47,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+
+      - name: Install PostgreSQL 16 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+          echo "STRATUM_PG_BIN=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: pip install -r requirements-hosted.txt
