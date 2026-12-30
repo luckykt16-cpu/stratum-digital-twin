@@ -27,7 +27,17 @@ def read_upload(raw, filename, columns=None):
             if sum(i.file_size for i in z.infolist()) > 40_000_000: raise ValueError('Workbook too large')
         wb=load_workbook(io.BytesIO(raw),read_only=True,data_only=True)
         try:
-            cells=list(wb.active.iter_rows(max_row=MAX_ROWS+2))
+            # A tiny XLSX can advertise an enormous rectangular dimension.
+            # Bound the allocation before openpyxl pads sparse rows.
+            width=wb.active.max_column or 0
+            height=min(wb.active.max_row or MAX_ROWS+2,MAX_ROWS+2)
+            if width>1024 or width*height>1_000_000:
+                raise ValueError('Workbook too large')
+            cells=[]
+            for row in wb.active.iter_rows(max_row=MAX_ROWS+2):
+                if len(row)>1024 or (len(cells)+1)*len(row)>1_000_000:
+                    raise ValueError('Workbook too large')
+                cells.append(row)
             rows=[tuple(c.value for c in row) for row in cells]
             # Excel stores currency symbols/codes in number formats, not cell values.
             if rows:
@@ -49,7 +59,10 @@ def read_upload(raw, filename, columns=None):
     elif filename.lower().endswith('.csv'):
         reader=csv.DictReader(io.StringIO(raw.decode('utf-8-sig')))
         headers=[x.strip().lower() for x in (reader.fieldnames or [])]
-        data=[{str(k).strip().lower():v for k,v in row.items()} for row in reader]
+        data=[]
+        for row in reader:
+            if len(data)>=MAX_ROWS:raise ValueError('Maximum 20,000 rows')
+            data.append({str(k).strip().lower():v for k,v in row.items()})
     else: raise ValueError('Use CSV or XLSX')
     if columns is not None:
         columns.extend(c for c in headers if c and c!='__currency_hints')

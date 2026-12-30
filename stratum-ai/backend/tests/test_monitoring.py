@@ -47,7 +47,7 @@ class MonitoringTests(unittest.TestCase):
     def test_invalid_input_and_errors_are_redacted(self):
         with self.assertLogs(monitoring.LOG) as logs:
             bad = self.client.post('/api/v1/auth/login',json={'password':'private-password'})
-            with patch.object(accounts,'login',side_effect=RuntimeError('private-db-url')):
+            with patch.object(accounts,'authenticate',side_effect=RuntimeError('private-db-url')):
                 failed = self.client.post('/api/v1/auth/login',
                     json={'email':'name@example.invalid','password':'private-password'})
             self.client.get('/private-path')

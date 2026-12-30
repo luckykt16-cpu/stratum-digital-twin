@@ -3,6 +3,7 @@ from . import identity, monitoring
 import secrets, os, hmac, base64, json, re
 from pathlib import Path
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Header, Depends, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -14,6 +15,13 @@ STATIC=Path(__file__).parent/'static'
 app.mount('/assets',StaticFiles(directory=STATIC),name='assets')
 
 monitoring.install(app)
+
+EXPENSIVE_ROUTES = {
+    '/api/v1/import', '/api/v1/ml-demand', '/api/v1/ai/strategies',
+    '/api/v1/compare', '/api/v1/council', '/api/v1/analyst',
+    '/api/v1/knowledge/ask', '/api/v1/copilot', '/api/v1/ai/interpret',
+    '/api/v1/intelligence-workspace',
+}
 
 async def auth(request:Request,authorization:str|None=Header(None)):
     # Hosted pilot: separate workspace access keys provisioned by the operator.
@@ -34,10 +42,16 @@ async def auth(request:Request,authorization:str|None=Header(None)):
         elif os.getenv('STRATUM_LEGACY_LOCAL')=='1' and not os.getenv('STRATUM_DATABASE_URL'):
             pass  # Explicit local-only recovery/testing mode, never hosted.
         else:
-            name=accounts.session(request.cookies.get(accounts.COOKIE))
+            name=await run_in_threadpool(accounts.session,request.cookies.get(accounts.COOKIE))
             if not name:raise HTTPException(401,'Sign in to continue')
     ctx=store.workspace.set(name)
-    try:yield
+    try:
+        # Costly operations share a separate allowance per authenticated workspace.
+        if request.scope['route'].path in EXPENSIVE_ROUTES:
+            delay=request.app.state.expensive_budget.retry_after(store.workspace_key())
+            if delay:
+                raise HTTPException(429,'Too many intensive requests. Please wait.',headers={'Retry-After':str(delay)})
+        yield
     finally:store.workspace.reset(ctx)
 class Credentials(BaseModel):
     email:str=Field(min_length=3,max_length=254)
@@ -58,10 +72,18 @@ def auth_mode():
 def ip(request):
     return request.client.host if request.client else 'unknown'
 
-def signed_in(request,workspace):
-    accounts.revoke(request.cookies.get(accounts.COOKIE))
+def check_attempts(email,request):
+    if not accounts.throttle(email,ip(request)):
+        raise HTTPException(429,'Too many attempts. Try again in 10 minutes.',headers={'Retry-After':'600'})
+
+def secure_cookie(request):
+    return bool(os.getenv('RENDER') or os.getenv('STRATUM_COOKIE_SECURE')=='1'
+                or request.url.scheme=='https' or os.getenv('STRATUM_PUBLIC_ORIGIN','').startswith('https://'))
+
+def signed_in(request,workspace,salt):
+    token=accounts.issue(workspace,expected_salt=salt,previous=request.cookies.get(accounts.COOKIE))
     response=JSONResponse({'authenticated':True})
-    response.set_cookie(accounts.COOKIE,accounts.issue(workspace),max_age=accounts.TTL,httponly=True,samesite='lax',secure=bool(os.getenv('RENDER') or os.getenv('STRATUM_COOKIE_SECURE')=='1' or request.url.scheme=='https' or os.getenv('STRATUM_PUBLIC_ORIGIN','').startswith('https://')),path='/')
+    response.set_cookie(accounts.COOKIE,token,max_age=accounts.TTL,httponly=True,samesite='lax',secure=secure_cookie(request),path='/')
     return response
 
 class Signup(Credentials):
@@ -74,7 +96,7 @@ def register(body:Signup,request:Request):
     if len(body.password)<12 or len(body.password.encode())>256:
         raise HTTPException(400,'Use a password of at least 12 characters (maximum 256 bytes).')
     identity.require('email')
-    if not accounts.throttle(email,ip(request)):raise HTTPException(429,'Try again in 10 minutes.')
+    check_attempts(email,request)
     with accounts.registry() as c:
         if c.execute('SELECT 1 FROM users WHERE email=?',(email,)).fetchone():
             raise HTTPException(409,'This account already has a password. Choose Sign in.')
@@ -97,12 +119,13 @@ def login(body:Credentials,request:Request):
     try:email=accounts.email_key(body.email)
     except ValueError as e:raise HTTPException(400,str(e))
     if len(body.password.encode())>256:raise HTTPException(400,'Password too long')
-    if not accounts.throttle(email,ip(request)):raise HTTPException(429,'Too many attempts. Try again in 10 minutes.')
-    workspace=accounts.login(email,body.password)
-    if not workspace:raise HTTPException(401,'Invalid email or password')
+    check_attempts(email,request)
+    verified=accounts.authenticate(email,body.password)
+    if not verified:raise HTTPException(401,'Invalid email or password')
+    workspace,salt=verified
     if identity.linked(workspace).get('email')==email:
-        return signed_in(request,workspace)
-    return identity.send('email',identity.destination('email',email),ip(request),'enroll',{'workspace':workspace})
+        return signed_in(request,workspace,salt)
+    return identity.send('email',identity.destination('email',email),ip(request),'enroll',{'workspace':workspace,'salt':salt})
 
 class Challenge(BaseModel):
     step:Literal['email','phone']='email'
@@ -126,7 +149,7 @@ def resend(body:Challenge,request:Request):
         raise HTTPException(400,'Verification expired. Go back and enter your password again.')
     pending=json.loads(raw)[3]
     if phone and pending['email']!=email:raise HTTPException(400,'Start verification again.')
-    result=identity.send(body.step,target,ip(request),scope,pending)
+    result=identity.send(body.step,target,ip(request),scope,pending,replace=raw)
     return dict(result,step=body.step,phone=body.phone)
 
 @app.post('/api/v1/auth/verify')
@@ -139,8 +162,8 @@ def verify_code(body:Verify,request:Request):
         if pending['email']!=email:raise HTTPException(400,'Start verification again.')
         return identity.send('email',email,ip(request),'enroll',pending)
     pending=identity.consume('email',email,body.challenge,body.code,'enroll')
-    workspace=accounts.activate(email,pending)
-    return signed_in(request,workspace)
+    workspace,salt=accounts.activate(email,pending,require_salt=True)
+    return signed_in(request,workspace,salt)
 
 class Recovery(BaseModel):
     email:str=Field(min_length=3,max_length=254)
@@ -183,7 +206,9 @@ def reset_password(body:Reset):
 @app.post('/api/v1/auth/logout')
 def logout(request:Request):
     if account_mode():accounts.revoke(request.cookies.get(accounts.COOKIE))
-    r=JSONResponse({'signed_out':True});r.delete_cookie(accounts.COOKIE,path='/');return r
+    r=JSONResponse({'signed_out':True})
+    r.delete_cookie(accounts.COOKIE,path='/',httponly=True,samesite='lax',secure=secure_cookie(request))
+    return r
 @app.get('/api/v1/currencies')
 def currency_catalog():return currencies.CATALOG
 
@@ -192,9 +217,9 @@ def index():return FileResponse(STATIC/'index.html')
 @app.get('/health')
 def health():return {'status':'ok','service':'stratum-ai'}
 def stats(require_records=True):
-    business,rows=store.load()
-    if require_records and not rows:raise HTTPException(409,"Add business records first.")
-    return business,engine.summarize(rows,scale=store.MONEY_SCALE)
+    business,summary=store.summary()
+    if require_records and not summary['monthly']:raise HTTPException(409,"Add business records first.")
+    return business,summary
 @app.get('/api/v1/overview',dependencies=[Depends(auth)])
 def overview():
     business,rows=store.load()
@@ -377,7 +402,7 @@ class KnowledgeDocument(BaseModel):
 
 @app.get('/api/v1/knowledge/documents',dependencies=[Depends(auth)])
 def list_documents():
-    return [{'id':d['id'],'title':d['title'],'characters':len(d['content']),'created_at':d['created_at']} for d in store.documents()]
+    return store.document_index()
 
 @app.post('/api/v1/knowledge/documents',dependencies=[Depends(auth)])
 def create_document(body:KnowledgeDocument):

@@ -72,21 +72,33 @@ def deliver(channel,target,code):
             client.login(env('STRATUM_SMTP_USER'),env('STRATUM_SMTP_PASSWORD'))
             client.send_message(msg)
 
-def send(channel,target,ip,scope='signin',pending=None,background=None):
+# A delayed resend must not recreate a consumed challenge. A failed delivery
+# must not delete a newer challenge issued while the provider was unavailable.
+_CHANGE_SLOT = """
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+if ARGV[2] == '' then return redis.call('del', KEYS[1]) end
+return redis.call('set', KEYS[1], ARGV[2], 'EX', ARGV[3]) and 1
+"""
+
+def send(channel,target,ip,scope='signin',pending=None,background=None,*,replace=None):
     require(channel)
     db=cache()
     for label,limit in [('ip:'+ip,20),('to:'+target,5)]:
         counter=key('limit:'+label)
         count=db.eval("local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],900) end; return n",1,counter)
         if count>limit:
-            raise HTTPException(429,'Too many requests. Try again in 15 minutes.')
+            raise HTTPException(429,'Too many requests. Try again in 15 minutes.',headers={'Retry-After':'900'})
     cooldown=('reset-cool:' if scope=='reset' else 'cool:')+target
     if not db.set(key(cooldown),'1',ex=60,nx=True):
-        raise HTTPException(429,'Wait a minute before requesting another code.')
+        raise HTTPException(429,'Wait a minute before requesting another code.',headers={'Retry-After':'60'})
     code=f'{secrets.randbelow(1000000):06d}'
     token=secrets.token_urlsafe(24)
     slot=key('otp:'+scope+':'+target)
-    db.set(slot,json.dumps([key(token),key(token+':'+code),5,pending]),ex=TTL)
+    value=json.dumps([key(token),key(token+':'+code),5,pending])
+    if replace is None:
+        db.set(slot,value,ex=TTL)
+    elif not db.eval(_CHANGE_SLOT,1,slot,replace,value,TTL):
+        raise HTTPException(400,'Verification expired. Go back and enter your password again.')
     if scope=='reset':
         # Return the same response before any email I/O, including for unknown addresses.
         if pending:
@@ -95,7 +107,7 @@ def send(channel,target,ip,scope='signin',pending=None,background=None):
     try:
         deliver(channel,target,code)
     except Exception:
-        db.delete(slot)
+        db.eval(_CHANGE_SLOT,1,slot,value,'',TTL)
         raise HTTPException(503,'Delivery failed. Check the address or number and try again later.')
     return {'challenge':token,'expires':TTL}
 
