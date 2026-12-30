@@ -93,6 +93,28 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(self.post('verify',**data).status_code,400)
         self.db.expire(identity.key('otp:enroll:'+self.email),0)
         self.assertEqual(self.post('verify',target=self.email,challenge=r.json()['challenge'],code=self.delivery.call_args.args[2]).status_code,400)
+    def test_resend_cannot_restore_consumed_challenge(self):
+        data=self.challenge()
+        self.db.delete(identity.key('cool:'+self.email))
+        original=identity.send
+        def consume_first(*args,**kwargs):
+            identity.consume('email',self.email,data['challenge'],data['code'],'enroll')
+            return original(*args,**kwargs)
+        with patch.object(identity,'send',side_effect=consume_first):
+            self.assertEqual(self.post('resend',**data).status_code,400)
+        self.assertIsNone(self.db.get(identity.key('otp:enroll:'+self.email)))
+        self.assertEqual(self.delivery.call_count,1)
+
+    def test_delayed_delivery_failure_preserves_new_challenge(self):
+        slot=identity.key('otp:enroll:'+self.email)
+        def fail_late(*args):
+            self.db.set(slot,'new challenge',ex=300)
+            raise RuntimeError('delivery failed')
+        self.delivery.side_effect=fail_late
+        result=self.post('register',email=self.email,password='long-test-password')
+        self.assertEqual(result.status_code,503)
+        self.assertEqual(self.db.get(slot),'new challenge')
+
     def test_failures(self):
         with patch.object(identity,'cache',side_effect=identity.redis.ConnectionError()):
             self.assertEqual(self.post('register',email=self.email,password='long-test-password').status_code,503)

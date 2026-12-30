@@ -1,3 +1,4 @@
+from contextlib import closing
 import base64, os, tempfile, unittest, json, sqlite3
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -33,7 +34,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_old_demo_is_archived_and_real_records_preserved(self):
         # Seed a legacy record directly in a temporary database to exercise migration only.
         self.client.get('/api/v1/overview')
-        with sqlite3.connect(os.environ['STRATUM_DB']) as c:
+        with closing(sqlite3.connect(os.environ['STRATUM_DB'])) as c, c:
             c.execute("UPDATE business SET name='Legacy sample',source='Synthetic demo'")
             c.execute("INSERT INTO transactions(day,product,quantity,revenue,cost,expense) VALUES('2026-01-01','Fixture',1,10000,2000,1000)")
             c.execute("INSERT INTO decisions(label,result) VALUES('Old sample decision','{}')")
@@ -42,7 +43,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(r['monthly'],[])
         self.assertEqual(self.client.get('/api/v1/history').json(),[])
         self.assertEqual(self.client.get('/api/v1/knowledge/documents').json()[0]['title'],'Real policy')
-        with sqlite3.connect(os.environ['STRATUM_DB']) as c:
+        with closing(sqlite3.connect(os.environ['STRATUM_DB'])) as c, c:
             archive=json.loads(c.execute('SELECT payload FROM retired_sample_data').fetchone()[0])
             self.assertEqual(len(archive['transactions']),1)
             self.assertEqual(len(archive['decisions']),1)

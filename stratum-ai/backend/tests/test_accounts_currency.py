@@ -1,3 +1,4 @@
+from contextlib import closing
 import base64, io, os, tempfile, unittest, sqlite3
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -69,7 +70,7 @@ class AccountCurrencyTests(unittest.TestCase):
         f=io.BytesIO();w.save(f)
         self.assertEqual(engine.parse_upload_currency(f.getvalue(),'test.xlsx','')[2],'INR')
     def test_legacy_money_migration(self):
-        with sqlite3.connect(os.environ['STRATUM_DB']) as c:
+        with closing(sqlite3.connect(os.environ['STRATUM_DB'])) as c, c:
             c.execute('CREATE TABLE business(id INTEGER PRIMARY KEY,name TEXT,currency TEXT,source TEXT)')
             c.execute("INSERT INTO business VALUES(1,'Old','INR','Imported data')")
             c.execute('CREATE TABLE transactions(id INTEGER PRIMARY KEY,day TEXT,product TEXT,quantity INTEGER,revenue BIGINT,cost BIGINT,expense BIGINT)')

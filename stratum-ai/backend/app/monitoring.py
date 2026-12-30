@@ -13,6 +13,7 @@ import time
 
 from redis.backoff import NoBackoff
 from redis.retry import Retry
+from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -24,6 +25,33 @@ if not LOG.handlers:
 LOG.setLevel(logging.INFO)
 LOG.propagate = False
 MAX_BYTES = 7_000_000
+AUTH_BYTES = 8192
+
+
+def body_limit(path):
+    return AUTH_BYTES if path.startswith('/api/v1/auth/') else MAX_BYTES
+
+
+class BodyLimit:
+    """Limit actual ASGI bytes, including requests without Content-Length."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http' or not scope['path'].startswith('/api/'):
+            return await self.app(scope, receive, send)
+        remaining = body_limit(scope['path'])
+
+        async def bounded_receive():
+            nonlocal remaining
+            message = await receive()
+            if message['type'] == 'http.request':
+                remaining -= len(message.get('body', b''))
+                if remaining < 0:
+                    raise HTTPException(413, 'Request too large')
+            return message
+
+        await self.app(scope, bounded_receive, send)
 
 
 class Budget:
@@ -123,12 +151,15 @@ async def guarded(request, call_next, budget):
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         origin = request.headers.get('origin')
         expected = os.getenv('STRATUM_PUBLIC_ORIGIN') or os.getenv('RENDER_EXTERNAL_URL') or str(request.base_url)
-        if origin and origin.rstrip('/') != expected.rstrip('/'):
+        site = request.headers.get('sec-fetch-site')
+        if site in ('cross-site','same-site') or (origin is not None and origin.rstrip('/') != expected.rstrip('/')):
             return JSONResponse({'detail':'Cross-origin write blocked'}, 403)
         size = request.headers.get('content-length','0')
+        if len(request.headers.getlist('content-length')) > 1 or ('transfer-encoding' in request.headers and 'content-length' in request.headers):
+            return JSONResponse({'detail':'Ambiguous request length'}, 400)
         if not size.isascii() or not size.isdigit() or len(size)>18:
             return JSONResponse({'detail':'Invalid content length'}, 400)
-        if int(size) > MAX_BYTES:
+        if int(size) > body_limit(request.url.path):
             return JSONResponse({'detail':'Request too large'}, 413)
     return await call_next(request)
 
@@ -158,6 +189,8 @@ def install(app):
     logging.getLogger('uvicorn.access').addFilter(AccessRedaction())
     ready = Readiness()
     app.state.budget = Budget()
+    app.state.expensive_budget = Budget(limit=30)
+    app.add_middleware(BodyLimit)
     app.add_api_route('/ready', ready.check, methods=['GET'], include_in_schema=False)
 
     @app.exception_handler(RequestValidationError)
