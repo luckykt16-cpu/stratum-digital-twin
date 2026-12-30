@@ -32,7 +32,7 @@ function insight(title,evidence,icon){const d=el('div',undefined,'insight'),body
 function render(){if(!state)return;const s=state,t=s.totals,b=baseline();const empty=!s.monthly.length; $('onboarding').hidden=!empty;$('recorded-overview').hidden=empty; $('name').value=s.business.name==='Your workspace'?'':s.business.name;$('currency').value=s.business.currency;updateCurrencyLabels();
 text('business',s.business.name);text('side-business',s.business.name);text('side-source',s.business.source);
 text('avatar',s.business.name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'S');
-text('source',s.business.source);text('mini-core',s.business.name);if(empty){Pulse.welcome();return}Aurum.populate(s);
+text('source',s.business.source);text('mini-core',s.business.name);Proactive.render(s.proactive);if(empty){Pulse.welcome();return}Aurum.populate(s);
 fill('twin',[row('Monthly revenue',fmt(b.revenue)),row('Monthly profit',fmt(b.profit))]);
 fill('products',s.products.map(p=>{let tr=el('tr');for(const v of [p.product,num(p.quantity),fmt(p.revenue),fmt(p.profit),p.margin==null?'N/A':p.margin+'%'])tr.append(el('td',v));return tr}));
 fill('risk-list',s.risks.map(r=>{let d=el('div',undefined,'risk'),h=el('h3');h.append(el('span',r.level,'level'),document.createTextNode(r.title));d.append(h,el('p',r.evidence),el('p',r.action));return d}));
