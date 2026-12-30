@@ -1,6 +1,8 @@
 ![STRATUM AI V6 — Business Digital Twin. Emerald towers rise as a line traces the skyline.](./emerald-skyline.gif)
 
 <div align="center">
+    
+[![Live Application](https://img.shields.io/badge/STRATUM_AI-Live_Demo-059669?style=for-the-badge)](https://stratum-digital-twin.onrender.com/)
 
 [**Quick start**](#quick-start) · [**Explore the 3D skyline**](./skyline.stl) · [**Architecture**](#architecture) · [**Technical guide**](./stratum-ai/README.md)
 
