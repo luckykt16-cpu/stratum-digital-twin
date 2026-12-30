@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import httpx
-from . import engine, store, intelligence, analyst, accounts, currencies, workspace_intelligence
+from . import engine, store, intelligence, analyst, accounts, currencies, workspace_intelligence, proactive
 
 app=FastAPI(title='STRATUM AI',version='6.0.0')
 STATIC=Path(__file__).parent/'static'
@@ -200,7 +200,8 @@ def overview():
     business,rows=store.load()
     s=engine.summarize(rows,scale=store.MONEY_SCALE)
     return {'business':business,**s,'risks':engine.risks(s,business['currency']),
-            'source_rows':rows,'money_scale':store.MONEY_SCALE}
+            'source_rows':rows,'money_scale':store.MONEY_SCALE,
+            'proactive':proactive.report(rows,store.MONEY_SCALE,business['currency'])}
 @app.get('/api/v1/twin',dependencies=[Depends(auth)])
 def twin(as_of:str|None=None):
     if as_of is not None and not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])',as_of):
